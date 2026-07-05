@@ -34,6 +34,36 @@ export default class ProductService {
             throw new AppError(`O estoque deve ser um valor positivo ou maior que zero!`, 400);
         }
     }
+    private static async ValidateDeleteProduct(data: IDeleteProductRequestDTO){
+        try{
+            const { productId, userId, userRole, mode } = data;
+
+            if(!productId || !userId || !userRole || !mode){
+                throw new AppError(`Todos os campos são obrigatórios para exclusão!`, 400);
+            };
+
+            if(mode !== 'soft' && mode !== 'hard'){
+                throw new AppError(`Modo de deleção inválidos!`, 403);
+            };
+            if(userRole !== UserRole.ADMIN){
+                throw new AppError(`Apenas Administradores podem excluir um produto!`, 400);
+            };
+
+            const product = await Product.findById(productId);
+            
+            if(!product){
+                throw new AppError(`produto não encontrado!`, 400);
+            }
+
+            return product;
+        }catch(err: unknown){
+            if(err instanceof Error){
+                Logger.error(`Erro ao deletar produto: {err.message}`);
+                throw err;
+            }
+            throw new AppError(`Erro interno no servidor!`, 400)
+        }
+    }
 
     public static async createProduct(data: ICreateProductRequestDTO): Promise<ICreateProductResponseDTO> {
         try{
@@ -117,27 +147,10 @@ export default class ProductService {
         }
     }
     public static async deleteProduct(data: IDeleteProductRequestDTO): Promise<IDeleteProductResponseDTO>{
-        const { productId, userId, userRole, mode } = data;
+        const { mode } = data;
+        const product = await this.ValidateDeleteProduct(data);
 
         try{
-            if(!productId || !userId || !userRole || !mode){
-                throw new AppError('Todos os campos obrigatórios devem ser preenchidos!', 400);
-            }
-
-            if(mode !== 'soft' && mode !== 'hard'){
-                throw new AppError('Modo de deleção inválido!', 400);
-            }
-
-            if(userRole !== UserRole.ADMIN){
-                throw new AppError('Apenas administradores podem deletar produtos!', 403);
-            }
-
-            const product = await Product.findById(productId);
-
-            if(!product){
-                throw new AppError('Produto não encontrado!', 404);
-            }
-
             if(mode === 'soft'){
                 product.active = false;
                 await product.save();

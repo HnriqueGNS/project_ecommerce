@@ -25,3 +25,4 @@
 2026-02-17 00:10:52 [32minfo[39m: [32mServer is running on 127.0.0.1:3333[39m
 2026-02-17 00:11:36 [32minfo[39m: [32mServer is running on 127.0.0.1:3333[39m
 2026-02-17 16:49:29 [32minfo[39m: [32mServer is running on 127.0.0.1:3333[39m
+2026-06-20 15:45:03 [31merror[39m: [31mFailed to start server: querySrv ENOTFOUND _mongodb._tcp.cluster0.zdpuuqu.mongodb.net[39m
