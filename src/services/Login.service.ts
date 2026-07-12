@@ -7,6 +7,44 @@ import { UserRole } from "../enums/user-role.enum";
 import { ILoginRequestDTO, ILoginResponseDTO, IRegisterRequestDTO, IRegisterResponseDTO, IUpdatedPasswordRequestDTO, IUpdatedPasswordResponseDTO } from "../dtos/auth.dto"; 
 
 export default class LoginService {
+
+    private static async ValidateLogin(data: ILoginRequestDTO){
+        try{
+            const { email, password } = data;
+
+            if(!email || !password){
+                throw new AppError(`E-mail e senha são obrigatórios!`, 403);
+            }
+            
+            const NormalizedEmail = email.trim().toLowerCase();
+            const jwtSecret = process.env.JWT_SECRET;
+
+            if(!jwtSecret){
+                throw new AppError(`Configuração do Secret falhou!`, 403);
+            }
+
+            const userLogin = await User.findOne({ email: NormalizedEmail }).select('+password')
+
+            if(!userLogin){
+                throw new AppError(`Falha ao realizar logim`, 404);
+            }
+
+            const isValidated = await bcrypt.compare(password, userLogin.password)
+            if(!isValidated){
+                throw new AppError(`E-mail ou senha incorretos!`, 403);
+            }
+            
+
+        }catch(err: unknown){
+            if(err instanceof Error){
+                Logger.info(`Erro interno ao validar login: ${err.message}`);
+                throw err;
+            }
+            throw new AppError(`Erro interno no servidor!`, 404);
+        }
+    }
+
+
     public static async login(data: ILoginRequestDTO): Promise<ILoginResponseDTO>{
         const { email, password } = data;
 
@@ -22,25 +60,21 @@ export default class LoginService {
                 throw new AppError('Erro de configuração em JWT_SECRET', 500);
             }
 
-            const userLogin = await User.findOne({ email: normalizedEmail }).select('+password');
+            const userLogin = this.ValidateLogin(data);
 
             if(!userLogin){
                 throw new AppError('E-mail ou senha inválidos!', 401);
             }
 
-            const isPasswordValid = await bcrypt.compare(password, userLogin.password);
+            const isPasswordValid = await this.ValidateLogin(data);
 
-            if(!isPasswordValid){
-                throw new AppError('E-mail ou senha inválidos!', 401);
-            }
-
-            const token = jwt.sign({
-                userId: userLogin._id,
-                email: userLogin.email,
-                role: userLogin.role,
-            }, jwtSecret, {
-                expiresIn: '7d'
-            });
+            // const token = jwt.sign({
+            //     userId: userLogin._id,
+            //     email: userLogin.email,
+            //     role: userLogin.role,
+            // }, jwtSecret, {
+            //     expiresIn: '7d'
+            // });
 
             Logger.info(`Usuário ${normalizedEmail} logado com sucesso!`);
 
